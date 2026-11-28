@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from common import (DEFAULT_WORK, OFFSET_VERSION, PLAN_ALL, REPO, download, ensure_docker,
+from common import (DEFAULT_WORK, OFFSET_VERSION, OSM, PLAN_ALL, REPO, download, ensure_docker,
                     ensure_rclone_remote, load_plan, off_route, parse_plan, progress, run_name,
                     seed_static_tf)
 from pipeline import estimate_offset, export_dataset, prepare_stage1_assets, stage1
@@ -28,13 +28,14 @@ def main():
     ap.add_argument('--work-dir', type=Path, default=Path(os.environ.get('SEMVECNET_WORK', DEFAULT_WORK)))
     ap.add_argument('--cache', type=Path, help='where bag splits are downloaded (default <work-dir>/cache)')
     ap.add_argument('--dataset-out', type=Path, help='dataset output (default $SEMVECNET_DATA or <repo>/data)')
-    ap.add_argument('--osm', type=Path, default=REPO / 'ring_road.osm')
+    ap.add_argument('--osm', type=Path, default=OSM)
     ap.add_argument('--keep', action='store_true', help='keep downloaded splits')
     ap.add_argument('--keep-going', action='store_true', help='log a failed run and continue')
     ap.add_argument('--no-offset', action='store_true')
     ap.add_argument('--keep-inputs', action='store_true', help="keep stage 1's inputs/ for visualize.sh")
     ap.add_argument('--live', action='store_true', help='show scan progress and write stage1.log')
     ap.add_argument('--skip-stage1', action='store_true', help='only (re-)estimate offsets and export')
+    ap.add_argument('--keep-snow', action='store_true', help='export snow runs (recorded December - March) too')
     args = ap.parse_args()
 
     work = args.work_dir.expanduser().resolve()
@@ -157,7 +158,7 @@ def main():
             estimate_offset(run, args.osm, gpus)
 
     print('[Export] Generating ground-truth labels, train/test sets, and overlay previews', flush=True)
-    if export_dataset(runs, dataset, args.osm, gpus):
+    if export_dataset(runs, dataset, args.osm, gpus, ['--keep-snow'] if args.keep_snow else None):
         sys.exit('Dataset export failed; see the log above.')
     manifest = json.loads((dataset / 'manifest.json').read_text())['totals']
     for split in ('train', 'test'):

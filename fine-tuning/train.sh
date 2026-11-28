@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Fine-tune SemVecNet (ResNet-50 + MapTRv2) on the Ring Road dataset, in one command from a WATcloud
-# login node or any machine with an RTX 3090:
+# login node (RTX 3090) or any local machine with an NVIDIA GPU:
 #
 #   ./fine-tuning/train.sh
 #   EPOCHS=80 BATCH=4 LR=1e-4 ./fine-tuning/train.sh
 #   ./fine-tuning/train.sh --local
 #
-# GPU: RTX 3090 only. The SemVecNet image (NGC PyTorch 21.10, CUDA 11.4) cannot initialise CUDA on the
-# RTX 4090 node, while it works on the 3090 nodes. Inside the job the script finds the GPU PyTorch can
-# actually use, then runs helpers/train_ringroad.py: baseline test/train mAP, training with a [TRAIN]
+# GPU: server jobs use a whole RTX 3090; local runs use any NVIDIA GPU the SemVecNet image can run on. The
+# script finds a GPU that passes a PyTorch conv/backward check, then runs helpers/train_ringroad.py:
+# baseline test/train mAP, training with a [TRAIN]
 # line every 10 iterations and a [SUMMARY] line every epoch, and best.pth / latest.pth /
 # ringroad_finetuned.pth / metrics.json in the output directory.
 #
@@ -17,14 +17,15 @@
 #   SEMVECNET_FT_OUT   output dir (default ~/semvecnet-finetune/<job id>)
 #   SEMVECNET_CKPT     start weights (default ckpts/mAP_epoch_99.pth, fetched if missing)
 #   SEMVECNET_DOCKER_GPUS  force the docker --gpus value
-#   EPOCHS (60) BATCH (4) LR (1e-4) WORKERS (4) AUGMENT (1)
+#   EPOCHS (60) LR (1e-4) WORKERS (4) AUGMENT (1)
+#   BATCH              default 4, or 2 on GPUs with less than 12 GB
 #   CONDITION_REPEAT_CAP (3) DENSE_REPEAT (2)  balancing for rare conditions and dense maps
 #   SBATCH_EXTRA       extra sbatch options, e.g. SBATCH_EXTRA="--time=1-00:00:00"
 #
 #SBATCH --job-name=semvecnet-finetune
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --gres=shard:rtx_3090:16384,tmpdisk:102400
+#SBATCH --gres=shard:rtx_3090:24576,tmpdisk:102400
 #SBATCH --time=12:00:00
 set -euo pipefail
 
@@ -41,7 +42,7 @@ source "$REPO/fine-tuning/helpers/slurm.sh"
 slurm_submit "fine-tuning" "finetune" "$LOCAL" "$@"
 
 export PATH="$HOME/.local/bin:$PATH" PYTHONUNBUFFERED=1
-[ -f "$REPO/rclone.conf" ] && export RCLONE_CONFIG="$REPO/rclone.conf"
+[ -f "$REPO/fine-tuning/rclone.conf" ] && export RCLONE_CONFIG="$REPO/fine-tuning/rclone.conf"
 DATASET="$(realpath -m "${SEMVECNET_DATASET:-$REPO/data}")"
 CKPT="$(realpath -m "${SEMVECNET_CKPT:-$REPO/SemVecNet/ckpts/mAP_epoch_99.pth}")"
 IMAGE=naruarjun/semvecnet:v2
@@ -85,7 +86,7 @@ docker info --format '{{.SecurityOptions}}' | grep -q rootless && USER_ARGS=()
 step "Finding this job's GPU inside Docker"
 torch_ok() {
     docker run --rm --gpus "$1" "$IMAGE" python -c \
-        'import torch; torch.cuda.init(); x = torch.ones(8, device="cuda"); print("OK", torch.cuda.get_device_name(0), float(x.sum()))' \
+        'import torch; x = torch.ones(1, 3, 8, 8, device="cuda", requires_grad=True); torch.nn.Conv2d(3, 4, 3).cuda()(x).sum().backward(); p = torch.cuda.get_device_properties(0); print("OK", p.total_memory // 2**20, "MiB", p.name)' \
         2>&1 | grep -E '^OK|Error|error' | tail -1
 }
 UUIDS="$(docker run --rm --gpus all --entrypoint nvidia-smi "$IMAGE" --query-gpu=uuid --format=csv,noheader 2>/dev/null || true)"
@@ -102,19 +103,20 @@ GPUS=""
 for c in "${CANDIDATES[@]}"; do
     r="$(torch_ok "$c" || true)"
     echo "  --gpus $c: ${r:-no output}"
-    if [[ "$r" == OK* ]]; then GPUS="$c"; break; fi
+    if [[ "$r" == OK* ]]; then GPUS="$c"; read -r _ GPU_MIB _ <<< "$r"; break; fi
 done
-[ -n "$GPUS" ] || { echo "ERROR: PyTorch cannot use any GPU inside Docker (needs an RTX 3090)" >&2; exit 1; }
+[ -n "$GPUS" ] || { echo "ERROR: PyTorch cannot use any GPU inside Docker (see the lines above)" >&2; exit 1; }
 echo "  using --gpus $GPUS"
+BATCH="${BATCH:-$([ "$GPU_MIB" -lt 12000 ] && echo 2 || echo 4)}"
 
-step "Fine-tuning (EPOCHS=${EPOCHS:-60} BATCH=${BATCH:-4} LR=${LR:-1e-4} AUGMENT=${AUGMENT:-1}) -> $OUT"
+step "Fine-tuning (EPOCHS=${EPOCHS:-60} BATCH=$BATCH LR=${LR:-1e-4} AUGMENT=${AUGMENT:-1}) -> $OUT"
 mkdir -p "$OUT"
 docker run --rm --gpus "$GPUS" --ipc=host "${USER_ARGS[@]}" \
     -e HOME=/tmp -e MPLCONFIGDIR=/tmp -e PYTHONUNBUFFERED=1 -e PYTHONDONTWRITEBYTECODE=1 -e OMP_NUM_THREADS=1 \
     -v "$REPO/SemVecNet/projects:/workspace/SemVecNet/projects:ro" -v "$REPO/fine-tuning:/repo/fine-tuning:ro" \
     -v "$CKPT:/weights.pth:ro" -v "$DATASET:/dataset:ro" -v "$OUT:/out" -w /workspace/SemVecNet \
     "$IMAGE" python -u /repo/fine-tuning/helpers/train_ringroad.py --data-root /dataset --output /out \
-        --checkpoint /weights.pth --epochs "${EPOCHS:-60}" --batch "${BATCH:-4}" --lr "${LR:-1e-4}" \
+        --checkpoint /weights.pth --epochs "${EPOCHS:-60}" --batch "$BATCH" --lr "${LR:-1e-4}" \
         --workers "${WORKERS:-4}" --augment "${AUGMENT:-1}" \
         --condition-repeat-cap "${CONDITION_REPEAT_CAP:-3}" --dense-repeat "${DENSE_REPEAT:-2}" 2>&1 \
     | grep --line-buffered -v -E '^(=+|NVIDIA Release|PyTorch Version|Container image|Copyright|All rights|Various files|This container|By pulling|https://|NOTE: |   insufficient|   docker run|   Use the NVIDIA|WARNING: The NVIDIA)'

@@ -1,8 +1,21 @@
 #!/usr/bin/env bash
 # Shared SLURM submit/follow + Docker setup for the three fine-tuning entry points.
+# Server jobs run on an RTX 3090 and ask for the whole card. Local runs ignore all of this.
 # Source this file, then call:
 #   slurm_submit NAME LOG_STEM LOCAL "$@"   # submits and follows on a login node, otherwise returns
 #   docker_up                               # starts rootless Docker inside a SLURM job
+
+# All the shards (MiB of GPU memory) of one RTX 3090, as the cluster reports them; 24576 if it cannot tell.
+max_3090_shard() {
+    sinfo -h -N -o '%G' 2>/dev/null | awk '
+        function count(name,    s) {
+            if (!match($0, name ":rtx_3090:[0-9]+K?")) return 0
+            s = substr($0, RSTART, RLENGTH); sub(/.*:/, "", s)
+            return s ~ /K$/ ? (s + 0) * 1024 : s + 0
+        }
+        { g = count("gpu"); m = g ? int(count("shard") / g) : 0; if (m > best) best = m }
+        END { print best ? best : 24576 }'
+}
 
 slurm_submit() {
     local name="$1" stem="$2" local_mode="$3"
@@ -12,7 +25,8 @@ slurm_submit() {
         # shellcheck disable=SC2086
         local job
         job="$(sbatch --parsable --output="$REPO/logs/$stem-%j.out" \
-            --export="ALL,SEMVECNET_REPO=$REPO" ${SBATCH_EXTRA:-} "$0" "$@")" || exit 1
+            --export="ALL,SEMVECNET_REPO=$REPO" \
+            --gres="shard:rtx_3090:$(max_3090_shard),tmpdisk:102400" ${SBATCH_EXTRA:-} "$0" "$@")" || exit 1
         job="${job%%;*}"
         local log="$REPO/logs/$stem-$job.out"
         echo ">> Submitted $name job $job. Log: $log"

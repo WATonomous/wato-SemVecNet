@@ -3,8 +3,9 @@
 #
 #   ./fine-tuning/prepare_dataset.sh                       # all Ring Road bags (see helpers/common.py plans)
 #   ./fine-tuning/prepare_dataset.sh --plan smoke          # three-bag smoke test
-#   ./fine-tuning/prepare_dataset.sh --plan b              # the eight drive Plan B
+#   ./fine-tuning/prepare_dataset.sh --plan b              # Plan B: eight bag splits
 #   SEMVECNET_PLAN=/path/to/plan.txt ./fine-tuning/prepare_dataset.sh
+#   ./fine-tuning/prepare_dataset.sh --plan b --keep-snow  # export snow runs (December - March) too
 #   ./fine-tuning/prepare_dataset.sh --local               # run here, no SLURM
 #
 # On a login node the script submits itself as a batch job and follows its log. Inside the job it downloads
@@ -21,7 +22,7 @@
 #SBATCH --job-name=semvecnet-stage1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --gres=shard:16384,tmpdisk:102400
+#SBATCH --gres=shard:rtx_3090:24576,tmpdisk:102400
 #SBATCH --time=1-00:00:00
 set -euo pipefail
 
@@ -38,7 +39,7 @@ source "$REPO/fine-tuning/helpers/slurm.sh"
 slurm_submit "dataset" "stage1" "$LOCAL" "$@"
 
 export PATH="$HOME/.local/bin:$PATH" PYTHONUNBUFFERED=1
-[ -f "$REPO/rclone.conf" ] && export RCLONE_CONFIG="$REPO/rclone.conf"
+[ -f "$REPO/fine-tuning/rclone.conf" ] && export RCLONE_CONFIG="$REPO/fine-tuning/rclone.conf"
 WORK="${SEMVECNET_WORK:-$HOME/semvecnet-phase1}"
 DATA="${SEMVECNET_DATA:-$REPO/data}"
 CACHE="${SEMVECNET_CACHE:-/tmp/semvecnet_bags}"
@@ -64,7 +65,7 @@ if ! command -v rclone >/dev/null 2>&1; then
 fi
 if ! rclone listremotes 2>/dev/null | grep -qx 'gdrive:'; then
     echo "WARNING: rclone has no remote named \"gdrive\"; only local .mcap paths in the plan will work." >&2
-    echo "         Configure it with \`rclone config\` or copy a working rclone.conf into the repo root." >&2
+    echo "         Configure it with \`rclone config\` or copy a working rclone.conf into fine-tuning/." >&2
 fi
 
 docker_up

@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from common import (DEFAULT_CKPT, HRNET_BASE, HRNET_IMAGE, OSM, REPO, SVN_IMAGE,
+from common import (DEFAULT_CKPT, GPU_CHECK, HRNET_BASE, HRNET_IMAGE, OSM, REPO, SVN_IMAGE,
                     docker_base, docker_user, fetch_weight, mcap_seconds, pull_image, progress)
 
 BANNER = re.compile(
@@ -84,13 +84,12 @@ def prepare_stage1_assets(assets, engine, gpus='all'):
 
 def prepare_semvecnet(gpus='all'):
     pull_image(SVN_IMAGE)
-    r = subprocess.run([*docker_base(gpus), SVN_IMAGE, 'python', '-c',
-                        'import torch; torch.cuda.init(); print("OK", torch.cuda.get_device_name(0))'],
+    r = subprocess.run([*docker_base(gpus), SVN_IMAGE, 'python', '-c', GPU_CHECK],
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
     r = r.strip().splitlines()[-1] if r.strip() else ''
     print(f'  SemVecNet image GPU check: {r or "no output"}', flush=True)
     if not r.startswith('OK'):
-        sys.exit('PyTorch cannot use the GPU in the SemVecNet image (it needs an RTX 3090)')
+        sys.exit('PyTorch cannot use the GPU in the SemVecNet image (see the line above)')
 
 
 def ensure_checkpoint(path=None):

@@ -12,17 +12,18 @@
 # Environment overrides:
 #   SEMVECNET_RUNS     output root for `bag` (default ~/Desktop/data/semvecnet_runs)
 #   SEMVECNET_CMP_OUT  output root for `compare` (default ~/semvecnet-compare/<timestamp>)
-#   SEMVECNET_ASSETS   HRNet weights/engines (default ~/Desktop/data/semvecnet_assets)
+#   SEMVECNET_ASSETS   HRNet weights/engines (default $SEMVECNET_WORK/assets)
+#   SEMVECNET_WORK     work dir shared with prepare_dataset.sh (default ~/semvecnet-phase1)
 #   SEMVECNET_ENGINE   TensorRT engine (default <assets>/hrnet_<gpu>.engine)
 #   SEMVECNET_NEW_CKPT fine-tuned weights for `compare` (default newest ~/semvecnet-finetune/*/ringroad_finetuned.pth)
 #   SBATCH_EXTRA       extra sbatch options, e.g. SBATCH_EXTRA="--time=8:00:00"
 #
-# GPU: RTX 3090 only (the SemVecNet image cannot initialise CUDA on the RTX 4090 node).
+# GPU: server jobs use a whole RTX 3090; local runs use any NVIDIA GPU the images can run on.
 #
 #SBATCH --job-name=semvecnet-visualize
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
-#SBATCH --gres=shard:rtx_3090:16384,tmpdisk:102400
+#SBATCH --gres=shard:rtx_3090:24576,tmpdisk:102400
 #SBATCH --time=4:00:00
 set -euo pipefail
 
@@ -39,7 +40,7 @@ source "$REPO/fine-tuning/helpers/slurm.sh"
 slurm_submit "visualization" "visualize" "$LOCAL" "$@"
 
 export PATH="$HOME/.local/bin:$PATH" PYTHONUNBUFFERED=1
-[ -f "$REPO/rclone.conf" ] && export RCLONE_CONFIG="$REPO/rclone.conf"
+[ -f "$REPO/fine-tuning/rclone.conf" ] && export RCLONE_CONFIG="$REPO/fine-tuning/rclone.conf"
 WORK="${SEMVECNET_WORK:-$HOME/semvecnet-phase1}"
 export SEMVECNET_ASSETS="${SEMVECNET_ASSETS:-$WORK/assets}"
 

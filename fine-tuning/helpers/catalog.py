@@ -6,7 +6,7 @@ footer and the channel/statistics records at the beginning of its MCAP
 summary with ``rclone cat --offset --count``.  It never reads message data or
 chunks.
 
-    export RCLONE_CONFIG=/home/arch/Desktop/code/wato-SemVecNet/rclone.conf
+    export RCLONE_CONFIG=/home/arch/Desktop/code/wato-SemVecNet/fine-tuning/rclone.conf
     python fine-tuning/helpers/catalog.py
 """
 import argparse
@@ -22,8 +22,8 @@ import sys
 
 
 REPO = Path(__file__).resolve().parents[2]
-if (REPO / 'rclone.conf').is_file():
-    os.environ.setdefault('RCLONE_CONFIG', str(REPO / 'rclone.conf'))
+if (REPO / 'fine-tuning/rclone.conf').is_file():
+    os.environ.setdefault('RCLONE_CONFIG', str(REPO / 'fine-tuning/rclone.conf'))
 
 DEFAULT_OUTPUT = Path.home() / 'semvecnet-dataset/bag_catalog.json'
 FOOTER_SIZE = 37

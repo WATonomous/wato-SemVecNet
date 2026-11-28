@@ -20,11 +20,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 TOOLS = REPO / 'fine-tuning'
 HELPERS = TOOLS / 'helpers'
-OSM = REPO / 'ring_road.osm'
+OSM = TOOLS / 'ring_road.osm'
 
 # rclone credentials kept in the checkout (gitignored) take precedence over ~/.config/rclone
-if (REPO / 'rclone.conf').is_file():
-    os.environ.setdefault('RCLONE_CONFIG', str(REPO / 'rclone.conf'))
+if (REPO / 'fine-tuning/rclone.conf').is_file():
+    os.environ.setdefault('RCLONE_CONFIG', str(REPO / 'fine-tuning/rclone.conf'))
 
 BAGS_FOLDER_ID = '127Kw3o7Org474rkK1wwMDRZKiYHaR0Db'   # Drive folder "Bags"
 WEIGHTS_FOLDER_ID = '1bV7mnjSOYg2M-LBbM59C_eFDIvqvZZ7i'  # Drive folder with the model weights
@@ -37,6 +37,10 @@ PANO8 = ['camera_pano_nn', 'camera_pano_ne', 'camera_pano_ee', 'camera_pano_se',
          'camera_pano_ss', 'camera_pano_sw', 'camera_pano_ww', 'camera_pano_nw']
 PANO8_CSV = ','.join(PANO8)
 PRESETS = dict(pano8=PANO8, pano6=[c for c in PANO8 if c not in ('camera_pano_ee', 'camera_pano_ww')], all=None)
+
+# Run inside the SemVecNet image: a real conv + backward, so an unsupported GPU fails up front.
+GPU_CHECK = ('import torch; x = torch.ones(1, 3, 8, 8, device="cuda", requires_grad=True); torch.nn.Conv2d(3, 4, 3).cuda()(x).sum().backward(); '
+             'print("OK", torch.cuda.get_device_name(0))')
 
 OFFSET_VERSION = 3  # bump when the pose/map fit changes, so stale offset.json files are recomputed
 
@@ -185,14 +189,13 @@ def find_gpu(images=None):
     candidates += [f'"device={u}"' for u in uuids.split()]
     candidates.append('all')
     for c in candidates:
-        r = subprocess.run(['docker', 'run', '--rm', '--gpus', c, image, 'python', '-c',
-                            'import torch; torch.cuda.init(); print("OK", torch.cuda.get_device_name(0))'],
+        r = subprocess.run(['docker', 'run', '--rm', '--gpus', c, image, 'python', '-c', GPU_CHECK],
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
         r = r.strip().splitlines()[-1] if r.strip() else ''
         print(f'  --gpus {c}: {r or "no output"}', flush=True)
         if r.startswith('OK'):
             return c
-    sys.exit('PyTorch cannot use any GPU inside Docker; the SemVecNet image needs an RTX 3090')
+    sys.exit('PyTorch cannot use any GPU inside Docker; see the lines above')
 
 
 # --------------------------------------------------------------------------- MCAP / download helpers

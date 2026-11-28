@@ -1,6 +1,6 @@
 /*.sh
 /logs/
-/rclone.conf
+rclone.conf
 change_submit.py
 cluster_submit.yaml
 
