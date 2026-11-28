@@ -1,8 +1,4 @@
 /*.sh
-!/run_mcap_pipeline.sh
-!/run_stage1_slurm.sh
-!/fine-tune.sh
-!/compare-weights.sh
 /logs/
 /rclone.conf
 change_submit.py
@@ -144,5 +140,3 @@ dmypy.json
 .pyre/
 
 cluster.sh
-CUDA-SemVecNet/models/
-CUDA-SemVecNet/.sysroot/opencv/
