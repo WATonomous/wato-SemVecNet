@@ -26,7 +26,7 @@ from mcap.reader import make_reader
 from mcap_ros2.decoder import DecoderFactory
 from scipy.spatial.transform import Rotation, Slerp
 
-REPO = osp.abspath(osp.join(osp.dirname(__file__), '..'))
+REPO = osp.abspath(osp.join(osp.dirname(__file__), '..', '..'))
 sys.path.insert(0, REPO)
 
 PRESET_CAMERAS = dict(all=['nn', 'ne', 'nw', 'se', 'ss', 'sw'], pano8=['nn', 'ne', 'ee', 'se', 'ss', 'sw', 'ww', 'nw'])
@@ -154,7 +154,7 @@ def main():
     ap.add_argument('--near-map', default='', help='Lanelet2 .osm: skip keyframes more than --near-map-margin from it')
     ap.add_argument('--near-map-margin', type=float, default=60.0)
     ap.add_argument('--max-frames', type=int, default=0)
-    ap.add_argument('--camera-calibration', default='', help='camera mount corrections (fine-tuning/calibrate_cameras.py)')
+    ap.add_argument('--camera-calibration', default='', help='camera mount corrections (fine-tuning/helpers/calibrate.py)')
     ap.add_argument('--engine', required=True)
     ap.add_argument('--seg-config', default=osp.join(REPO, 'semantic_mapping/config/config_65.json'))
     ap.add_argument('--confusion-matrix', default=osp.join(REPO, 'semantic_mapping/src/hrnet/assets/seg_weights/hrnet_cfn_1999.npy'))
@@ -212,7 +212,7 @@ def main():
     if static_file.is_file():  # sensor mounts saved by an earlier split of this recording
         for e in json.loads(static_file.read_text()):
             tf.edges[e['child']] = (e['parent'], np.array(e['T']))
-    # camera mount corrections from fine-tuning/calibrate_cameras.py: camera frame -> 4x4 applied after the /tf_static mount
+    # camera mount corrections from fine-tuning/helpers/calibrate.py: camera frame -> 4x4 applied after the /tf_static mount
     calib = {k: np.array(v) for k, v in json.loads(Path(args.camera_calibration).read_text()).items()} \
         if args.camera_calibration else {}
     images = {c: deque(maxlen=30) for c in cams}  # (stamp, frame_id, jpeg)

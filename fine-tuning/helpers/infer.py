@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Stage 2 of the MCAP pipeline: SemVecNet's own semantic BEV maps -> vector map polylines.
 
-Input  (written by fine-tuning/mcap_semantic_mapping.py)
+Input  (written by fine-tuning/helpers/mcap_mapping.py)
   <run>/frames.jsonl   one JSON object per frame: idx, stamp_ns, map, front, pose=[x, y, yaw] (map frame)
   <run>/maps/*.png     300x150 ego-centric semantic maps (top = forward, image-left = ego-left, 0.2 m/px)
 
 Output
   <run>/vectors/<idx>.json   polylines (score >= --score-thr) in the ego frame: x forward, y left, metres
   <run>/predictions.json     every prediction of every frame in the model's own frame (MapTR result format,
-                             x right, y forward, origin 0.94 m ahead of the ego), for fine-tuning/mcap_eval_lanelet2.py
+                             x right, y forward, origin 0.94 m ahead of the ego), for fine-tuning/helpers/lanelet2.py
   <run>/viz/<idx>.png        front camera | semantic map with predicted polylines
   <run>/semvecnet.mp4        the viz frames as a video
   <run>/global_vectors.png   every frame's polylines placed in the map frame with the ego trajectory
@@ -151,9 +151,9 @@ def draw_global(frames, all_vectors, path, res=0.2, margin=40.0):
     cv2.imwrite(str(path), canvas)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--run', required=True, help='output dir of mcap_semantic_mapping.py')
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='run_model.py infer', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--run', required=True, help='output dir of helpers/mcap_mapping.py')
     ap.add_argument('--config', default='projects/configs/semvecnet/semvecnet_nusc_centerline.py')
     ap.add_argument('--checkpoint', default='ckpts/mAP_epoch_99.pth')
     ap.add_argument('--score-thr', type=float, default=0.4)
@@ -168,7 +168,7 @@ def main():
     ap.add_argument('--paint-support', type=float, default=0.15, help='min fraction of the observed line near paint '
                     '(invented dividers score ~0; real ones with sparse paint ahead ~0.2)')
     ap.add_argument('--paint-observed', type=float, default=0.3, help='min fraction of the line over mapped cells')
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     run = Path(args.run)
     frames = [json.loads(l) for l in (run / 'frames.jsonl').read_text().splitlines() if l.strip()]

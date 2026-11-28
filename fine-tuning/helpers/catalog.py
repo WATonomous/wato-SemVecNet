@@ -7,7 +7,7 @@ summary with ``rclone cat --offset --count``.  It never reads message data or
 chunks.
 
     export RCLONE_CONFIG=/home/arch/Desktop/code/wato-SemVecNet/rclone.conf
-    python fine-tuning/catalog_bags.py
+    python fine-tuning/helpers/catalog.py
 """
 import argparse
 import datetime as dt
@@ -21,11 +21,11 @@ import subprocess
 import sys
 
 
-REPO = Path(__file__).resolve().parent.parent
+REPO = Path(__file__).resolve().parents[2]
 if (REPO / 'rclone.conf').is_file():
     os.environ.setdefault('RCLONE_CONFIG', str(REPO / 'rclone.conf'))
 
-DEFAULT_OUTPUT = Path('/home/arch/Desktop/data/bag_catalog.json')
+DEFAULT_OUTPUT = Path.home() / 'semvecnet-dataset/bag_catalog.json'
 FOOTER_SIZE = 37
 MAGIC = b'\x89MCAP0\r\n'
 OP_CHANNEL = 0x04
@@ -35,7 +35,7 @@ WATERLOO_LON = -80.54
 
 
 def solar_elevation(stamp_ns, lat=WATERLOO_LAT, lon=WATERLOO_LON):
-    """Same NOAA approximation and thresholds used by build_finetune_dataset."""
+    """Same NOAA approximation and thresholds used by dataset.py."""
     t = dt.datetime.fromtimestamp(stamp_ns / 1e9, dt.timezone.utc)
     g = 2 * math.pi / 365 * (t.timetuple().tm_yday - 1 + (t.hour + t.minute / 60 - 12) / 24)
     decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g)

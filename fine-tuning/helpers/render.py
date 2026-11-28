@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Side-by-side view of one run of run_mcap_pipeline.sh, one image per keyframe + a video:
+"""Side-by-side view of one run of visualize.sh, one image per keyframe + a video:
 
     +------------------ the raw camera images of the keyframe (surround order) ------------------+
     | LiDAR sweep | semantic map (SemVecNet's input) | SemVecNet output | ground truth | overlay   |
@@ -8,10 +8,10 @@ All bird's-eye panels are the same 60 x 30 m window around the ego (rear axle), 
   LiDAR          the keyframe's sweep, coloured by intensity (lane paint is bright)
   semantic map   built by stage 1 from the cameras (HRNet) and the LiDAR, accumulated over time
   SemVecNet      predicted polylines with score >= --score-thr
-  ground truth   the Lanelet2 map cut to this keyframe (eval/gt.json, from fine-tuning/mcap_eval_lanelet2.py)
+  ground truth   the Lanelet2 map cut to this keyframe (eval/gt.json, from fine-tuning/helpers/lanelet2.py)
   overlay        ground truth wide and faded, SemVecNet thin on top
 
-    python fine-tuning/mcap_compare_viz.py --run <run dir>     ->  <run>/compare/<frame>.png, <run>/compare.mp4
+    python fine-tuning/helpers/render.py --run <run dir>     ->  <run>/compare/<frame>.png, <run>/compare.mp4
 """
 import argparse
 import json
@@ -134,15 +134,15 @@ def legend(width):
     return bar
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='run_model.py render', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--run', required=True)
     ap.add_argument('--score-thr', type=float, default=0.4)
     ap.add_argument('--only-gt', action='store_true', help='only frames that have ground truth (on the map)')
     ap.add_argument('--class-thr', default='', help='per-class score thresholds overriding --score-thr, '
                     'e.g. divider=0.1,ped_crossing=0.3')
     ap.add_argument('--out-name', default='compare', help='output folder / video name inside the run')
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     run = Path(args.run)
     meta = json.loads((run / 'meta.json').read_text())

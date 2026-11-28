@@ -1,4 +1,4 @@
-"""Ring-road semantic-map dataset (tools/build_finetune_dataset.py output) for fine-tuning SemVecNet.
+"""Ring-road semantic-map dataset (fine-tuning/helpers/dataset.py output) for fine-tuning SemVecNet.
 
 Each info of <split>.pkl: token, scene_token (run), frame_idx, timestamp, sem_path (relative to the pkl's directory),
 ego_xy / yaw (offset-corrected UTM pose), annotation = {class: [N x 2 float32 polylines]} in the model frame

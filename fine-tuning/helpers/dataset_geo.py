@@ -1,6 +1,6 @@
-"""Shared helpers for the fine-tuning tools (mcap_estimate_offset.py, build_finetune_dataset.py).
+"""Shared helpers for the fine-tuning tools (dataset.py).
 
-Stage-1 run directory (fine-tuning/mcap_semantic_mapping.py):
+Stage-1 run directory (fine-tuning/helpers/mcap_mapping.py):
   meta.json      origin = [x, y, z] of the first pose in the pose source's world frame (UTM for NovAtel odometry)
   frames.jsonl   one keyframe per line: idx, stamp_ns, map (png path), pose = [x, y, yaw] relative to origin
   maps/*.png     300 x 150 ego-centric semantic maps: row 0 = 30 m ahead, column 0 = 15 m to the left, 0.2 m/px

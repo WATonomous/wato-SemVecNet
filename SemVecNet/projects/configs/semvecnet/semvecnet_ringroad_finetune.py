@@ -1,4 +1,4 @@
-# ./fine-tune.sh sets the mounted paths and manages evaluation and checkpoints.
+# ./train.sh sets the mounted paths and manages evaluation and checkpoints.
 _base_ = ['./semvecnet_nusc_centerline.py']
 
 data_root = '/data/ringroad/'

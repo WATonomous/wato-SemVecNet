@@ -177,7 +177,7 @@ class RingRoadMetrics(Hook):
 
     def after_run(self, runner):
         final = self.output / 'ringroad_finetuned.pth'
-        from mcap_infer_semvecnet import build_model as build_inference_model
+        from infer import build_model as build_inference_model
 
         best = self.output / 'best.pth'
         # Use the production strict loader on CPU before publishing the export.

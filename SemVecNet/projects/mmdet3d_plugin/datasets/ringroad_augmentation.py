@@ -4,7 +4,7 @@ import numpy as np
 from shapely.geometry import LineString, box
 
 
-# build_finetune_dataset.draw_preview measures raster rows from the rear axle.
+# helpers/dataset.py draw_preview measures raster rows from the rear axle.
 # Model coordinates use the virtual LiDAR 0.943713 m forward of that axle.
 METRIC_TO_PIXEL = np.array([[5., 0., 75.], [0., -5., (30. - 0.943713) * 5.], [0., 0., 1.]])
 PIXEL_TO_METRIC = np.linalg.inv(METRIC_TO_PIXEL)

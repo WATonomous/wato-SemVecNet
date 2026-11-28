@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Old vs new SemVecNet weights on the same stage-1 run: one side-by-side video and a metrics table.
 
-Both runs must have gone through run_mcap_pipeline.sh --stages 23 (same semantic maps, same ground truth and pose
-offset). Each frame reuses the panels mcap_compare_viz.py drew for the two runs:
+Both runs must have gone through visualize.sh --stages 23 (same semantic maps, same ground truth and pose
+offset). Each frame reuses the panels render.py drew for the two runs:
 
     +----------------------------- cameras (raw images of the keyframe) -----------------------------+
     | semantic map | OLD SemVecNet | NEW SemVecNet | ground truth | OLD overlay | NEW overlay          |
@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 
 MAP_CLASSES = ['divider', 'ped_crossing', 'boundary', 'centerline']
-PW, PH = 360, 720          # panel size of fine-tuning/mcap_compare_viz.py
+PW, PH = 360, 720          # panel size of fine-tuning/helpers/render.py
 BG = (24, 24, 24)
 OLD_BGR, NEW_BGR = (120, 170, 255), (120, 255, 140)
 
@@ -31,12 +31,12 @@ def relabel(panel, title, sub, colour):
     return p
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog='run_model.py weights', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--old', required=True, type=Path)
     ap.add_argument('--new', required=True, type=Path)
     ap.add_argument('--out', required=True, type=Path)
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     # ---------------------------------------------------------------- metrics table
     mo, mn = (json.loads((r / 'eval' / 'metrics.json').read_text()) for r in (args.old, args.new))

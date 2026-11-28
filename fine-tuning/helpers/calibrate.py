@@ -2,12 +2,12 @@
 """Check (and correct) the camera mounts in a bag's /tf_static against its LiDAR.
 
 LiDAR depth edges (where the range jumps between neighbouring points of a ring: poles, car and wall outlines) are
-projected into every camera - motion compensated like fine-tuning/mcap_semantic_mapping.py - and compared with the image's
+projected into every camera - motion compensated like fine-tuning/helpers/mcap_mapping.py - and compared with the image's
 own edges. A correct mount puts the LiDAR edges on image edges. For each camera a small rotation of the mount
 (pitch / yaw / roll about the camera's x / y / z axes) is searched that lines them up best.
 
 Writes in --out:
-  calibration.json    camera frame -> 4x4 correction (mcap_semantic_mapping.py --camera-calibration)
+  calibration.json    camera frame -> 4x4 correction (helpers/mcap_mapping.py --camera-calibration)
   report.txt          per camera: edge alignment with the /tf_static mount and with the correction, and the angles
   overlay_<cam>.jpg   LiDAR points (by depth) on one image: /tf_static mount | corrected
 """
@@ -24,7 +24,7 @@ from mcap_ros2.decoder import DecoderFactory
 from scipy.spatial.transform import Rotation, Slerp
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mcap_semantic_mapping import LIDAR, ODOM, PANO_GRID, StaticTf, deskew, stamp_ns, tf_matrix  # noqa: E402
+from mcap_mapping import LIDAR, ODOM, PANO_GRID, StaticTf, deskew, stamp_ns, tf_matrix  # noqa: E402
 
 KINDS = {1: 'i1', 2: 'u1', 3: 'i2', 4: 'u2', 5: 'i4', 6: 'u4', 7: 'f4', 8: 'f8'}
 WIDTH = 640  # images are compared at this width
@@ -41,7 +41,7 @@ def lidar_edges(msg):
     ok = np.isfinite(p).all(0) & (np.linalg.norm(p, axis=0) > 1.0)
     p = p[:, ok]
     az0 = np.degrees(np.arctan2(p[1, 0], p[0, 0])) if p.shape[1] else 0.0
-    frac = ((az0 - np.degrees(np.arctan2(p[1], p[0]))) % 360.0) / 360.0  # as mcap_semantic_mapping.read_pointcloud2
+    frac = ((az0 - np.degrees(np.arctan2(p[1], p[0]))) % 360.0) / 360.0  # as helpers/mcap_mapping.py read_pointcloud2
     r = np.linalg.norm(p, axis=0)
     ring = a['ring'][ok] if 'ring' in names else np.round(np.degrees(np.arctan2(p[2], np.hypot(p[0], p[1])))).astype(int)
     az = np.arctan2(p[1], p[0])
@@ -72,7 +72,7 @@ def main():
     ap.add_argument('--frames', type=int, default=40, help='sweeps used (1 per second while the car moves)')
     ap.add_argument('--start', type=float, default=0.0, help='seconds to skip from the bag start')
     ap.add_argument('--lidar-stamp', choices=('end', 'start', 'none'), default='end',
-                    help='per-point LiDAR motion correction, as mcap_semantic_mapping.py --lidar-stamp')
+                    help='per-point LiDAR motion correction, as helpers/mcap_mapping.py --lidar-stamp')
     ap.add_argument('--score-only', action='store_true', help='only report the alignment of the /tf_static mounts')
     args = ap.parse_args()
     out = Path(args.out)
