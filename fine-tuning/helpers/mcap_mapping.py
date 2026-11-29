@@ -20,6 +20,8 @@ import time
 from collections import Counter, deque
 from pathlib import Path
 
+from common import require_osm
+
 import cv2
 import numpy as np
 from mcap.reader import make_reader
@@ -160,6 +162,8 @@ def main():
     ap.add_argument('--confusion-matrix', default=osp.join(REPO, 'semantic_mapping/src/hrnet/assets/seg_weights/hrnet_cfn_1999.npy'))
     ap.add_argument('--dummy-image', default=osp.join(REPO, 'semantic_mapping/src/hrnet/assets/seg_weights/1682354962.572154522.jpg'))
     args = ap.parse_args()
+    if args.near_map:
+        require_osm(args.near_map)
 
     out = Path(args.out)
     for d in ('maps', 'cams'):

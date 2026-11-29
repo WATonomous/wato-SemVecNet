@@ -17,7 +17,7 @@ from pathlib import Path
 
 from common import (DEFAULT_WORK, OFFSET_VERSION, OSM, PLAN_ALL, REPO, download, ensure_docker,
                     ensure_rclone_remote, load_plan, off_route, parse_plan, progress, run_name,
-                    seed_static_tf)
+                    seed_static_tf, require_osm)
 from pipeline import estimate_offset, export_dataset, prepare_stage1_assets, stage1
 
 
@@ -37,6 +37,7 @@ def main():
     ap.add_argument('--skip-stage1', action='store_true', help='only (re-)estimate offsets and export')
     ap.add_argument('--keep-snow', action='store_true', help='export snow runs (recorded December - March) too')
     args = ap.parse_args()
+    require_osm(args.osm)
 
     work = args.work_dir.expanduser().resolve()
     work.mkdir(parents=True, exist_ok=True)

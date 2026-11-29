@@ -34,6 +34,7 @@ fi
 REPO="$(cd "$(dirname "$(realpath "$0")")/.." && pwd)"
 LOCAL=0
 if [ "${1:-}" = "--local" ] || [ "${1:-}" = "--no-slurm" ]; then LOCAL=1; shift; fi
+python3 "$REPO/fine-tuning/helpers/check_map.py" dataset "$@"
 # shellcheck source=helpers/slurm.sh
 source "$REPO/fine-tuning/helpers/slurm.sh"
 slurm_submit "dataset" "stage1" "$LOCAL" "$@"

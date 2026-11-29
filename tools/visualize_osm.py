@@ -12,9 +12,13 @@ single road centrelines can be compared with lane-level geometry.
 """
 import argparse
 import re
+import sys
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'fine-tuning/helpers'))
+from common import require_osm
 
 import cv2
 import numpy as np
@@ -65,6 +69,8 @@ def main():
     ap.add_argument('--grid', type=int, default=3, help='grid x grid chunks')
     ap.add_argument('--res', type=float, default=0.4, help='m per pixel in the chunks')
     args = ap.parse_args()
+    if args.lanelet2:
+        require_osm(args.lanelet2)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 

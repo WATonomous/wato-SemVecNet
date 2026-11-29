@@ -21,6 +21,17 @@ REPO = Path(__file__).resolve().parents[2]
 TOOLS = REPO / 'fine-tuning'
 HELPERS = TOOLS / 'helpers'
 OSM = TOOLS / 'ring_road.osm'
+MAPS_URL = 'https://drive.google.com/drive/folders/19dYQiaLV9ZQ7KtriXxWlO38N4E2GCZSF'
+
+
+def require_osm(path):
+    """Fail before processing or mounting a missing Lanelet2 map."""
+    path = Path(path).expanduser()
+    if not path.is_file():
+        sys.exit(f'Lanelet2 map not found: {path}\n'
+                 f'Download ring_road.osm from maps/ring_road/lanelet in the Maps folder: {MAPS_URL}\n'
+                 f'Place it at {OSM}, or pass the path to your map explicitly.')
+    return path
 
 # rclone credentials kept in the checkout (gitignored) take precedence over ~/.config/rclone
 if (REPO / 'fine-tuning/rclone.conf').is_file():

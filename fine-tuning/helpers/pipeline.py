@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 from common import (DEFAULT_CKPT, GPU_CHECK, HRNET_BASE, HRNET_IMAGE, OSM, REPO, SVN_IMAGE,
-                    docker_base, docker_user, fetch_weight, mcap_seconds, pull_image, progress)
+                    docker_base, docker_user, fetch_weight, mcap_seconds, pull_image, progress, require_osm)
 
 BANNER = re.compile(
     '^(=+|NVIDIA Release|NVIDIA Deep Learning|PyTorch Version|Container image|Copyright|All rights|'
@@ -114,6 +114,7 @@ def stage1(bag, out, camset='pano8', extra=None, osm=OSM, gpus='all', engine=Non
            '-v', f'{engine}:/assets/hrnet.engine:ro', '-v', f'{out}:/out']
     s1 = ['--bag', bag_arg, '--out', '/out', '--engine', '/assets/hrnet.engine']
     if '--near-map' in extra and osm and str(osm) != 'none':
+        require_osm(osm)
         cmd += ['-v', f'{Path(osm).resolve()}:/gt/map.osm:ro']
         filled = []
         for a in extra:
@@ -142,6 +143,7 @@ def stage1(bag, out, camset='pano8', extra=None, osm=OSM, gpus='all', engine=Non
 
 # --------------------------------------------------------------------------- dataset tools
 def estimate_offset(run, osm=OSM, gpus='all'):
+    require_osm(osm)
     cmd = [*docker_base(gpus), '-v', f'{REPO}:/repo:ro', '-v', f'{Path(run).resolve()}:/run',
            '-v', f'{Path(osm).resolve()}:/gt/map.osm:ro', SVN_IMAGE,
            'python', '/repo/fine-tuning/helpers/dataset.py', 'offset',
@@ -150,6 +152,7 @@ def estimate_offset(run, osm=OSM, gpus='all'):
 
 
 def export_dataset(runs, out, osm=OSM, gpus='all', extra=None):
+    require_osm(osm)
     Path(out).mkdir(parents=True, exist_ok=True)
     cmd = [*docker_base(gpus), '-v', f'{REPO}:/repo:ro', '-v', f'{Path(runs).resolve()}:/runs:ro',
            '-v', f'{Path(osm).resolve()}:/gt/map.osm:ro', '-v', f'{Path(out).resolve()}:/dataset',
@@ -168,6 +171,7 @@ def model(command, run, gpus='all', checkpoint=None, osm=None, extra=None):
         mounts += ['-v', f'{Path(checkpoint).resolve()}:/weights.pth:ro']
         sub += ['--checkpoint', '/weights.pth']
     if osm and str(osm) != 'none':
+        require_osm(osm)
         mounts += ['-v', f'{Path(osm).resolve()}:/gt/map.osm:ro']
         sub += ['--osm', '/gt/map.osm']
     cmd = [*docker_base(gpus), *mounts, SVN_IMAGE, 'python', '/repo/fine-tuning/helpers/run_model.py', *sub]

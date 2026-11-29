@@ -1,5 +1,6 @@
 /*.sh
 /logs/
+/fine-tuning/ring_road.osm
 rclone.conf
 change_submit.py
 cluster_submit.yaml

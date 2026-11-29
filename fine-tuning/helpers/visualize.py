@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from common import (DEFAULT_ASSETS, DEFAULT_CKPT, DEFAULT_CMP_OUT, DEFAULT_RUNS, HRNET_IMAGE, OSM,
-                    REPO, SVN_IMAGE, ensure_docker, ensure_rclone_remote, download)
+                    REPO, SVN_IMAGE, ensure_docker, ensure_rclone_remote, download, require_osm)
 from pipeline import (compare_weights, dataset_preview, ensure_checkpoint, estimate_offset, model,
                       prepare_semvecnet, prepare_stage1_assets, stage1)
 
@@ -188,6 +188,9 @@ def main():
     ds.add_argument('--gpus', default=os.environ.get('SEMVECNET_DOCKER_GPUS', 'all'))
 
     args = ap.parse_args()
+    if args.mode == 'compare' or (args.mode == 'bag' and set(args.stages) & {'1', '3'}):
+        if _gt(args):
+            require_osm(_gt(args))
     return dict(bag=cmd_bag, compare=cmd_compare, dataset=cmd_dataset)[args.mode](args)
 
 

@@ -26,6 +26,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from common import require_osm
+
 import cv2
 import networkx as nx
 import numpy as np
@@ -47,7 +49,7 @@ MAP_RES, MAP_X, MAP_Y = 0.2, 30.0, 15.0
 def load_lanelet2(path, epsg=None):
     """Parse a Lanelet2 .osm into road / crosswalk lanelets with bounds in a projected CRS (UTM by default)."""
     from pyproj import Transformer
-    root = ET.parse(path).getroot()
+    root = ET.parse(require_osm(path)).getroot()
     ids, lonlat = [], []
     for n in root.iter('node'):
         ids.append(n.get('id'))

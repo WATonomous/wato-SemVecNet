@@ -20,6 +20,13 @@ Each script submits itself to SLURM when `sbatch` is available and otherwise run
 
 ## Setup
 
+Download `ring_road.osm` from `maps/ring_road/lanelet` in the [Maps folder](https://drive.google.com/drive/folders/19dYQiaLV9ZQ7KtriXxWlO38N4E2GCZSF)
+(WATonomous members only) and place it at `<repo>/fine-tuning/ring_road.osm`. It is required for
+dataset generation and map-based evaluation/visualization; it is not included in this repository.
+Alternatively, pass `--osm /path/to/ring_road.osm` to dataset preparation or
+`--gt /path/to/ring_road.osm` to visualization. `visualize.sh bag --gt none` skips map-based scoring.
+Training and dataset previews do not need the map.
+
 Bags and weights come from Google Drive through an `rclone` remote named `gdrive`, with access to the
 shared Bags folder and the
 [model weights folder](https://drive.google.com/drive/folders/1bV7mnjSOYg2M-LBbM59C_eFDIvqvZZ7i).
